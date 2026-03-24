@@ -54,7 +54,10 @@ class CrosswordState {
     const newState = new CrosswordState();
     newState.grid = new Map(this.grid);
     newState.used_words = new Set(this.used_words);
-    newState.placed_words = this.placed_words.map(pw => ({ ...pw, position: [...pw.position] as [number, number] }));
+    newState.placed_words = this.placed_words.map((pw) => ({
+      ...pw,
+      position: [...pw.position] as [number, number]
+    }));
     newState.min_r = this.min_r;
     newState.max_r = this.max_r;
     newState.min_c = this.min_c;
@@ -82,7 +85,15 @@ class CrosswordState {
     return newState;
   }
 
-  wouldExceedBounds(word: string, r: number, c: number, dx: number, dy: number, maxWidth?: number, maxHeight?: number): boolean {
+  wouldExceedBounds(
+    word: string,
+    r: number,
+    c: number,
+    dx: number,
+    dy: number,
+    maxWidth?: number,
+    maxHeight?: number
+  ): boolean {
     if (!maxWidth && !maxHeight) return false;
     if (this.grid.size === 0) return false; // First word is fine
 
@@ -117,9 +128,9 @@ export class CrosswordGenerator {
   letter_to_words: Map<string, Array<[string, number]>>;
 
   constructor(W: string[], A: string[], B: string[], weights?: any, constraints?: Constraints) {
-    this.W = new Set(W.map(w => w.toUpperCase()));
-    this.A = new Set(A.map(w => w.toUpperCase()).filter(w => !this.W.has(w)));
-    this.B = new Set(B.map(w => w.toUpperCase()).filter(w => !this.W.has(w) && !this.A.has(w)));
+    this.W = new Set(W.map((w) => w.toUpperCase()));
+    this.A = new Set(A.map((w) => w.toUpperCase()).filter((w) => !this.W.has(w)));
+    this.B = new Set(B.map((w) => w.toUpperCase()).filter((w) => !this.W.has(w) && !this.A.has(w)));
 
     this.W_list = Array.from(this.W);
     this.A_list = Array.from(this.A);
@@ -133,7 +144,7 @@ export class CrosswordGenerator {
     };
 
     this.constraints = constraints || {};
-    
+
     this.top_solutions = [];
     this.letter_to_words = new Map();
 
@@ -149,7 +160,14 @@ export class CrosswordGenerator {
     }
   }
 
-  canPlace(grid: Map<string, string>, w: string, r: number, c: number, dx: number, dy: number): boolean {
+  canPlace(
+    grid: Map<string, string>,
+    w: string,
+    r: number,
+    c: number,
+    dx: number,
+    dy: number
+  ): boolean {
     const L = w.length;
     if (grid.has(`${r - dx},${c - dy}`)) return false;
     if (grid.has(`${r + L * dx},${c + L * dy}`)) return false;
@@ -177,13 +195,15 @@ export class CrosswordGenerator {
     for (const [key, char] of state.grid.entries()) {
       const [r, c] = key.split(',').map(Number);
       const words = this.letter_to_words.get(char) || [];
-      
+
       for (const [word, char_idx] of words) {
         if (state.used_words.has(word)) continue;
-        
+
         // Horizontal
-        if (!state.wouldExceedBounds(word, r, c - char_idx, 0, 1, maxWidth, maxHeight) &&
-            this.canPlace(state.grid, word, r, c - char_idx, 0, 1)) {
+        if (
+          !state.wouldExceedBounds(word, r, c - char_idx, 0, 1, maxWidth, maxHeight) &&
+          this.canPlace(state.grid, word, r, c - char_idx, 0, 1)
+        ) {
           const pStr = `${word},${r},${c - char_idx},0,1`;
           if (!seen.has(pStr)) {
             seen.add(pStr);
@@ -191,8 +211,10 @@ export class CrosswordGenerator {
           }
         }
         // Vertical
-        if (!state.wouldExceedBounds(word, r - char_idx, c, 1, 0, maxWidth, maxHeight) &&
-            this.canPlace(state.grid, word, r - char_idx, c, 1, 0)) {
+        if (
+          !state.wouldExceedBounds(word, r - char_idx, c, 1, 0, maxWidth, maxHeight) &&
+          this.canPlace(state.grid, word, r - char_idx, c, 1, 0)
+        ) {
           const pStr = `${word},${r - char_idx},${c},1,0`;
           if (!seen.has(pStr)) {
             seen.add(pStr);
@@ -219,19 +241,25 @@ export class CrosswordGenerator {
     const black_count = area - white_cells;
     const black_ratio = area > 0 ? black_count / area : 0;
 
-    const used_A = Array.from(state.used_words).filter(w => this.A.has(w)).length;
-    const used_B = Array.from(state.used_words).filter(w => this.B.has(w)).length;
+    const used_A = Array.from(state.used_words).filter((w) => this.A.has(w)).length;
+    const used_B = Array.from(state.used_words).filter((w) => this.B.has(w)).length;
 
-    const score = 1000 + this.weights.wA * used_A + this.weights.wB * used_B 
-                  - this.weights.wArea * area - this.weights.wBlack * black_ratio;
+    const score =
+      1000 +
+      this.weights.wA * used_A +
+      this.weights.wB * used_B -
+      this.weights.wArea * area -
+      this.weights.wBlack * black_ratio;
 
-    const board: string[][] = Array(height).fill(null).map(() => Array(width).fill('#'));
+    const board: string[][] = Array(height)
+      .fill(null)
+      .map(() => Array(width).fill('#'));
     for (const [key, char] of state.grid.entries()) {
       const [r, c] = key.split(',').map(Number);
       board[r - state.min_r][c - state.min_c] = char;
     }
 
-    const placed_words: PlacedWord[] = state.placed_words.map(pw => ({
+    const placed_words: PlacedWord[] = state.placed_words.map((pw) => ({
       ...pw,
       position: [pw.position[0] - state.min_r, pw.position[1] - state.min_c] as [number, number]
     }));
@@ -260,7 +288,7 @@ export class CrosswordGenerator {
     const uniqueSols: CrosswordSolution[] = [];
     const seenBoards = new Set<string>();
     for (const s of this.top_solutions) {
-      const boardStr = s.board.map(row => row.join('')).join('\n');
+      const boardStr = s.board.map((row) => row.join('')).join('\n');
       if (!seenBoards.has(boardStr)) {
         seenBoards.add(boardStr);
         uniqueSols.push(s);
@@ -283,14 +311,14 @@ export class CrosswordGenerator {
       // Validate first word length against max constraints if any
       const fwLength = firstWord.length;
       if (this.constraints.maxWidth && this.constraints.maxHeight) {
-          if (fwLength > this.constraints.maxWidth && fwLength > this.constraints.maxHeight) {
-              continue; // Word is completely unplaceable
-          }
+        if (fwLength > this.constraints.maxWidth && fwLength > this.constraints.maxHeight) {
+          continue; // Word is completely unplaceable
+        }
       }
-      
-      const dx = (this.constraints.maxWidth && fwLength > this.constraints.maxWidth) ? 1 : 0;
+
+      const dx = this.constraints.maxWidth && fwLength > this.constraints.maxWidth ? 1 : 0;
       const dy = dx === 0 ? 1 : 0;
-      
+
       if (dx === 1 && this.constraints.maxHeight && fwLength > this.constraints.maxHeight) continue;
 
       state = state.addWord(firstWord, 0, 0, dx, dy);
@@ -299,7 +327,7 @@ export class CrosswordGenerator {
       while (true) {
         if (Date.now() - startTime > timeBudgetMs) break;
 
-        const hasAllW = this.W_list.every(w => state.used_words.has(w));
+        const hasAllW = this.W_list.every((w) => state.used_words.has(w));
         if (hasAllW) {
           this.recordSolution(state, anytimeCallback);
           break;
@@ -308,8 +336,11 @@ export class CrosswordGenerator {
         const placements = this.getPossiblePlacements(state);
         if (placements.length === 0) break;
 
-        const scoredPlacements: Array<{score: number, placement: [string, number, number, number, number]}> = [];
-        const remainingW = this.W_list.filter(w => !state.used_words.has(w));
+        const scoredPlacements: Array<{
+          score: number;
+          placement: [string, number, number, number, number];
+        }> = [];
+        const remainingW = this.W_list.filter((w) => !state.used_words.has(w));
 
         for (const p of placements) {
           const [word, r, c, dx, dy] = p;
@@ -327,7 +358,7 @@ export class CrosswordGenerator {
           if (!this.W.has(word)) {
             let provided = 0;
             for (const char of word) {
-              if (remainingW.some(rw => rw.includes(char))) provided++;
+              if (remainingW.some((rw) => rw.includes(char))) provided++;
             }
             score += provided * 20;
           }
